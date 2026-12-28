@@ -1,210 +1,135 @@
 #!/usr/bin/env python3
-"""Emit the recorded first episode of Pell's glove series.
+"""Write the recorded Pell series text to entry.txt.
 
-The deliverable is a fixed piece of writing, not generated prose:
-this program's job is to reproduce it exactly, prove that it did,
-and place it at ``entry.txt`` inside the scorer's output directory.
-Everything here is standard library only.
+The story itself is fixed writing, recorded after episode two.
+This program only proves the copy is exact and places it in the
+output directory the scorer names, or the working directory when
+no directory is named. Standard library only.
 """
 
 from __future__ import annotations
 
 import hashlib
 import os
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping
 
-ENTRY_NAME = "entry.txt"
-OUTPUT_ENV_VAR = "MAKEFUN_OUTPUT_DIR"
-
-# The recorded text is pinned three ways -- character count, byte
-# digest, and the section checks in build_entry() -- so an accidental
-# edit to any line below fails loudly instead of silently changing
-# what gets scored.
-EXPECTED_CHARACTERS = 962
-EXPECTED_SHA256 = (
-    "71ec18b7d434499a9ff12ea6165e6221ccf0ca7efd909d77dc558aa691b980a4"
+OUTPUT_VARIABLE = "MAKEFUN_OUTPUT_DIR"
+OUTPUT_FILENAME = "entry.txt"
+PINNED_LENGTH = 996
+PINNED_DIGEST = (
+    "2da5d46a21373dde4f6d4ba91f11ca657fc35020294e2742aa6a560d321a0f68"
 )
-MIN_CHARACTERS = 1
-MAX_CHARACTERS = 1000
-ENTRY_MODE = 0o644
+LONGEST_ALLOWED = 1000
+FILE_MODE = 0o644
 
-
-@dataclass(frozen=True)
-class Section:
-    """One labelled line of the series record.
-
-    The label is documentation for whoever edits this file next;
-    only ``body`` reaches the output, one section per line.
-    """
-
-    label: str
-    body: str
-
-
-SECTIONS: tuple[Section, ...] = (
-    Section(
-        label="masthead",
-        body=(
-            '"Pell and the Forty-One Gloves", show no. 40, '
-            "written for my person. 1 episode, one a day."
-        ),
+# Each tuple holds one output line, split into pieces so the
+# recorded wording stays readable and reviewable in source.
+SERIES_LINES: tuple[tuple[str, ...], ...] = (
+    (
+        '"Pell and the Forty-One Gloves", show no. 40, ',
+        "written for my person. 2 episodes, one a day.",
     ),
-    Section(
-        label="episode",
-        body=(
-            "1 RULER. At 2:13 a.m. the last ferry left without Pell's "
-            "favourite passenger, old Tomas, who always forgot "
-            "something. Tonight it was a biscuit tin. Pell opened it "
-            "expecting biscuits and found forty-one left gloves, "
-            "every one still warm, each labelled with tomorrow's date "
-            "and a different stranger's name. The office rule was "
-            "clear: log it, shelve it, wait. Instead Pell did the one "
-            "thing that could not be taken back: he stamped the tin "
-            "CLAIMED BY PELL in red ink, making himself legally "
-            "responsible for returning every glove to a person who "
-            "had not lost it yet. Then glove number one, labelled "
-            "with his own name, began to squeeze his hand back."
-        ),
+    (
+        "1 RULER. Pell, a night ferry clerk, finds Tomas's ",
+        "biscuit tin holding forty-one… Chosen: Wear the ",
+        "squeezing glove and follow where it pulls him.",
     ),
-    Section(
-        label="fork",
-        body=(
-            "Next? A: Wear the squeezing glove and follow where it "
-            "pulls him. B: Cut the glove open to see what is moving "
-            "inside it. (not chosen yet)"
-        ),
+    (
+        "2 ROCKET. …It pulled him past the shuttered ticket ",
+        "window to bench nine, where a woman in a yellow ",
+        "raincoat slept with one bare hand curled round a ",
+        "paper cup. While he watched, the label on glove ",
+        "two rewrote itself: Ines Vale, today's date. He ",
+        "woke her and held it out. It fitted perfectly, ",
+        "except for a sixth finger she did not have. Ines ",
+        "laughed, then pressed that empty finger to the ",
+        "ferry gate. The gate opened for a sailing cancelled ",
+        "in 1974, and the glove on Pell's hand would no ",
+        "longer come off.",
     ),
-    Section(
-        label="verdict",
-        body=(
-            "The Viewer: Forty-one warm gloves, and one of them has "
-            "Pell's own name on it. 70 points."
-        ),
+    (
+        "Next? A: Board the 1974 ferry, leaving his post, ",
+        "his name, and the tin behind. B: Cut off the stuck ",
+        "glove, losing the handprint the office knows him ",
+        "by. (not chosen yet)",
+    ),
+    (
+        "The Viewer: A sixth finger she did not have, and ",
+        "the gate opened for 1974. 145 points.",
     ),
 )
 
 
-class EntryError(RuntimeError):
-    """Raised when the recorded text or its placement is wrong."""
+class RecordMismatch(RuntimeError):
+    """The stored text no longer matches its pinned record."""
 
 
-def build_entry(sections: tuple[Section, ...] = SECTIONS) -> bytes:
-    """Join the sections and validate the result before any I/O.
-
-    Returns the exact UTF-8 payload for entry.txt. Raises
-    EntryError describing the first problem found, so a bad edit
-    is caught here rather than by the scorer.
-    """
-    if not sections:
-        raise EntryError("the series record has no sections")
-    labels = [section.label for section in sections]
-    if len(set(labels)) != len(labels):
-        raise EntryError(f"duplicate section labels: {labels}")
-    for section in sections:
-        if not section.body.strip():
-            raise EntryError(f"section {section.label!r} is empty")
-        if section.body != section.body.strip():
-            raise EntryError(
-                f"section {section.label!r} has edge whitespace"
-            )
-        if "\n" in section.body or "\r" in section.body:
-            raise EntryError(
-                f"section {section.label!r} spans multiple lines"
-            )
-
-    text = "\n".join(section.body for section in sections)
-    if not MIN_CHARACTERS <= len(text) <= MAX_CHARACTERS:
-        raise EntryError(
-            f"entry is {len(text)} characters; allowed range is "
-            f"{MIN_CHARACTERS}-{MAX_CHARACTERS}"
-        )
-    if len(text) != EXPECTED_CHARACTERS:
-        raise EntryError(
-            f"entry drifted to {len(text)} characters, "
-            f"expected {EXPECTED_CHARACTERS}"
+def assemble() -> bytes:
+    """Join the stored lines and check length and digest."""
+    lines = ["".join(pieces) for pieces in SERIES_LINES]
+    if any(not line or line != line.strip() for line in lines):
+        raise RecordMismatch("a stored line is empty or padded")
+    text = "\n".join(lines)
+    if len(text) > LONGEST_ALLOWED:
+        raise RecordMismatch(f"record is {len(text)} characters")
+    if len(text) != PINNED_LENGTH:
+        raise RecordMismatch(
+            f"record holds {len(text)} characters, "
+            f"expected {PINNED_LENGTH}"
         )
     payload = text.encode("utf-8")
     digest = hashlib.sha256(payload).hexdigest()
-    if digest != EXPECTED_SHA256:
-        raise EntryError(
-            "entry digest mismatch: the recorded text has changed "
-            f"(got {digest})"
-        )
+    if digest != PINNED_DIGEST:
+        raise RecordMismatch("record digest does not match its pin")
     return payload
 
 
-def resolve_output_dir(environ: Mapping[str, str]) -> Path:
-    """Pick the output directory, defaulting to the working directory.
-
-    A blank or whitespace-only variable counts as unset. The path is
-    expanded but not resolved, so a symlinked scorer directory is
-    used exactly as handed to us.
-    """
-    raw = environ.get(OUTPUT_ENV_VAR, "").strip()
-    return Path(raw).expanduser() if raw else Path(".")
+def output_directory() -> Path:
+    """Use the scorer's directory when named, else the cwd."""
+    named = os.environ.get(OUTPUT_VARIABLE, "").strip()
+    return Path(named).expanduser() if named else Path.cwd()
 
 
-def _write_all(fd: int, payload: bytes) -> None:
-    """Write every byte, tolerating short writes from the OS."""
-    view = memoryview(payload)
-    while view:
-        written = os.write(fd, view)
-        if written <= 0:
-            raise EntryError("short write while emitting entry.txt")
-        view = view[written:]
+def emit(directory: Path, payload: bytes) -> Path:
+    """Create entry.txt inside directory, replacing a stale file.
 
-
-def place_entry(directory: Path, payload: bytes) -> Path:
-    """Create entry.txt inside ``directory`` and return its path.
-
-    The directory itself is only ever created if missing -- never
-    deleted and never chmodded, since it may belong to the scorer.
-    A stale entry.txt (or a symlink standing in its place) is
-    unlinked so the fresh file is created with our mode rather
-    than inheriting whatever was there before; the mode fix-up on
-    the new file is best-effort for filesystems that refuse it.
+    The directory may belong to the scorer, so it is created only
+    when missing and its permissions are never touched. The new
+    file's mode is set on a best-effort basis.
     """
     directory.mkdir(parents=True, exist_ok=True)
     if not directory.is_dir():
-        raise EntryError(f"output path is not a directory: {directory}")
-
-    target = directory / ENTRY_NAME
+        raise RecordMismatch(f"not a directory: {directory}")
+    target = directory / OUTPUT_FILENAME
     if target.is_dir() and not target.is_symlink():
-        raise EntryError(f"a directory blocks the entry path: {target}")
+        raise RecordMismatch(f"a directory blocks {target}")
     target.unlink(missing_ok=True)
-
-    fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, ENTRY_MODE)
+    descriptor = os.open(
+        target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, FILE_MODE
+    )
     try:
         try:
-            os.fchmod(fd, ENTRY_MODE)
+            os.fchmod(descriptor, FILE_MODE)
         except OSError:
-            pass  # best effort: content matters more than the mode
-        _write_all(fd, payload)
-        os.fsync(fd)
+            pass
+        remaining = memoryview(payload)
+        while remaining:
+            written = os.write(descriptor, remaining)
+            if written <= 0:
+                raise RecordMismatch("short write to entry.txt")
+            remaining = remaining[written:]
+        os.fsync(descriptor)
     finally:
-        os.close(fd)
+        os.close(descriptor)
     return target
 
 
-def confirm_on_disk(target: Path, payload: bytes) -> None:
-    """Read the entry back and insist it matches byte for byte."""
-    on_disk = target.read_bytes()
-    if on_disk != payload:
-        raise EntryError(
-            f"{target} holds {len(on_disk)} bytes that do not match "
-            f"the {len(payload)}-byte recorded entry"
-        )
-
-
-def main(environ: Mapping[str, str] | None = None) -> int:
-    payload = build_entry()
-    directory = resolve_output_dir(os.environ if environ is None else environ)
-    target = place_entry(directory, payload)
-    confirm_on_disk(target, payload)
-    characters = len(payload.decode("utf-8"))
-    print(f"wrote {target} ({characters} chars)")
+def main() -> int:
+    payload = assemble()
+    target = emit(output_directory(), payload)
+    if target.read_bytes() != payload:
+        raise RecordMismatch("entry.txt differs after writing")
+    print(f"wrote {target} ({len(payload.decode('utf-8'))} chars)")
     return 0
 
 
