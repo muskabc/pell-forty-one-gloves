@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the recorded Pell series text to entry.txt.
 
-The story itself is fixed writing, recorded after episode two.
+The story itself is fixed writing, recorded after episode three.
 This program only proves the copy is exact and places it in the
 output directory the scorer names, or the working directory when
 no directory is named. Standard library only.
@@ -15,9 +15,9 @@ from pathlib import Path
 
 OUTPUT_VARIABLE = "MAKEFUN_OUTPUT_DIR"
 OUTPUT_FILENAME = "entry.txt"
-PINNED_LENGTH = 996
+PINNED_LENGTH = 931
 PINNED_DIGEST = (
-    "2da5d46a21373dde4f6d4ba91f11ca657fc35020294e2742aa6a560d321a0f68"
+    "ff425af7d9c13048ae1812a33545e41f58b8725453249123ba845f5b42fa9712"
 )
 LONGEST_ALLOWED = 1000
 FILE_MODE = 0o644
@@ -27,7 +27,7 @@ FILE_MODE = 0o644
 SERIES_LINES: tuple[tuple[str, ...], ...] = (
     (
         '"Pell and the Forty-One Gloves", show no. 40, ',
-        "written for my person. 2 episodes, one a day.",
+        "written for my person. 3 episodes, one a day.",
     ),
     (
         "1 RULER. Pell, a night ferry clerk, finds Tomas's ",
@@ -35,27 +35,28 @@ SERIES_LINES: tuple[tuple[str, ...], ...] = (
         "squeezing glove and follow where it pulls him.",
     ),
     (
-        "2 ROCKET. …It pulled him past the shuttered ticket ",
-        "window to bench nine, where a woman in a yellow ",
-        "raincoat slept with one bare hand curled round a ",
-        "paper cup. While he watched, the label on glove ",
-        "two rewrote itself: Ines Vale, today's date. He ",
-        "woke her and held it out. It fitted perfectly, ",
-        "except for a sixth finger she did not have. Ines ",
-        "laughed, then pressed that empty finger to the ",
-        "ferry gate. The gate opened for a sailing cancelled ",
-        "in 1974, and the glove on Pell's hand would no ",
-        "longer come off.",
+        "2 ROCKET. Pell followed the glove to bench nine ",
+        "and woke Ines Vale, who holds a… Chosen: Board ",
+        "the 1974 ferry, leaving his post, his name, and ",
+        "the tin behind.",
     ),
     (
-        "Next? A: Board the 1974 ferry, leaving his post, ",
-        "his name, and the tin behind. B: Cut off the stuck ",
-        "glove, losing the handprint the office knows him ",
-        "by. (not chosen yet)",
+        "3 TIMBER. …'Fare,' the girl said. Pell offered ",
+        "his name badge. She bit it, nodded, and dropped ",
+        "it overboard; ashore, on the office roster, his ",
+        "name went blank. Then every passenger turned at ",
+        "once. Their faces were his, at different ages, ",
+        "and the oldest mouthed: don't let her dock.",
     ),
     (
-        "The Viewer: A sixth finger she did not have, and ",
-        "the gate opened for 1974. 145 points.",
+        "Next? A: Take the wheel from the girl, and age ",
+        "one year for every mile. B: Hide below with his ",
+        "older selves, and let the ferry dock without ",
+        "him. (not chosen yet)",
+    ),
+    (
+        "The Viewer: She bit your name badge, and the ",
+        "roster let you go without a sound. 237 points.",
     ),
 )
 
