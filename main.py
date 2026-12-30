@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Write the recorded Pell series text to entry.txt.
+"""Emit the recorded Pell series text as entry.txt.
 
-The story itself is fixed writing, recorded after episode three.
-This program only proves the copy is exact and places it in the
-output directory the scorer names, or the working directory when
-no directory is named. Standard library only.
+Episode four is now recorded. This program rebuilds that exact
+wording from stored fragments, verifies it against a pinned
+length and digest, and places it in the output directory the
+scorer names through MAKEFUN_OUTPUT_DIR, falling back to the
+working directory. Standard library only.
 """
 
 from __future__ import annotations
@@ -13,124 +14,120 @@ import hashlib
 import os
 from pathlib import Path
 
-OUTPUT_VARIABLE = "MAKEFUN_OUTPUT_DIR"
-OUTPUT_FILENAME = "entry.txt"
-PINNED_LENGTH = 931
-PINNED_DIGEST = (
-    "ff425af7d9c13048ae1812a33545e41f58b8725453249123ba845f5b42fa9712"
+ENV_NAME = "MAKEFUN_OUTPUT_DIR"
+ENTRY_NAME = "entry.txt"
+EXPECTED_CHARS = 988
+EXPECTED_SHA256 = (
+    "546f24635fa232e3dc0eac9b7e38c5dec6ec7d402c53cbabcca95f0a3ad28fd5"
 )
-LONGEST_ALLOWED = 1000
-FILE_MODE = 0o644
+CHAR_CEILING = 1000
+READABLE_MODE = 0o644
 
-# Each tuple holds one output line, split into pieces so the
-# recorded wording stays readable and reviewable in source.
-SERIES_LINES: tuple[tuple[str, ...], ...] = (
+FRAGMENTS: tuple[tuple[str, ...], ...] = (
     (
         '"Pell and the Forty-One Gloves", show no. 40, ',
-        "written for my person. 3 episodes, one a day.",
+        "written for my person. 4 episodes, one a day.",
     ),
     (
         "1 RULER. Pell, a night ferry clerk, finds Tomas's ",
-        "biscuit tin holding forty-one… Chosen: Wear the ",
-        "squeezing glove and follow where it pulls him.",
+        "biscuit tin… Chosen: Wear the squeezing glove and ",
+        "follow where it pulls him.",
     ),
     (
         "2 ROCKET. Pell followed the glove to bench nine ",
-        "and woke Ines Vale, who holds a… Chosen: Board ",
-        "the 1974 ferry, leaving his post, his name, and ",
-        "the tin behind.",
+        "and woke Ines Vale… Chosen: Board the 1974 ferry, ",
+        "leaving his post, his name, and the…",
     ),
     (
-        "3 TIMBER. …'Fare,' the girl said. Pell offered ",
-        "his name badge. She bit it, nodded, and dropped ",
-        "it overboard; ashore, on the office roster, his ",
-        "name went blank. Then every passenger turned at ",
-        "once. Their faces were his, at different ages, ",
-        "and the oldest mouthed: don't let her dock.",
+        "3 TIMBER. Pell boarded the 1974 ferry. A ",
+        "nine-year-old girl steers… Chosen: Take the wheel ",
+        "from the girl, and age one year for every…",
     ),
     (
-        "Next? A: Take the wheel from the girl, and age ",
-        "one year for every mile. B: Hide below with his ",
-        "older selves, and let the ferry dock without ",
-        "him. (not chosen yet)",
+        "4 RIBBON. …The girl stepped back, suddenly only ",
+        "nine, and pointed at the shore lights spelling ",
+        "PELL in reverse. Pell turned the wheel away from ",
+        "the dock. The ferry sighed, and his reflection in ",
+        "the brass compass stayed young, waving.",
     ),
     (
-        "The Viewer: She bit your name badge, and the ",
-        "roster let you go without a sound. 237 points.",
+        "Next? A: Sail past the reversed lights and let ",
+        "the young reflection steer. B: Ask MOp-9 to shelve ",
+        "the oldest Pell, labelled for tomorrow. ",
+        "(not chosen yet)",
+    ),
+    (
+        "The Viewer: Pell took the wheel and aged a year ",
+        "per mile, and MOp-9 shelved the paper cups by ",
+        "size. 318 points.",
     ),
 )
 
 
-class RecordMismatch(RuntimeError):
-    """The stored text no longer matches its pinned record."""
+class Mismatch(Exception):
+    """Stored fragments no longer reproduce the pinned record."""
 
 
-def assemble() -> bytes:
-    """Join the stored lines and check length and digest."""
-    lines = ["".join(pieces) for pieces in SERIES_LINES]
-    if any(not line or line != line.strip() for line in lines):
-        raise RecordMismatch("a stored line is empty or padded")
-    text = "\n".join(lines)
-    if len(text) > LONGEST_ALLOWED:
-        raise RecordMismatch(f"record is {len(text)} characters")
-    if len(text) != PINNED_LENGTH:
-        raise RecordMismatch(
-            f"record holds {len(text)} characters, "
-            f"expected {PINNED_LENGTH}"
-        )
-    payload = text.encode("utf-8")
-    digest = hashlib.sha256(payload).hexdigest()
-    if digest != PINNED_DIGEST:
-        raise RecordMismatch("record digest does not match its pin")
-    return payload
+def build_payload() -> bytes:
+    joined = ["".join(parts) for parts in FRAGMENTS]
+    if any(line != line.strip() or not line for line in joined):
+        raise Mismatch("blank or padded line in stored record")
+    text = "\n".join(joined)
+    if len(text) > CHAR_CEILING:
+        raise Mismatch("record exceeds the character ceiling")
+    if len(text) != EXPECTED_CHARS:
+        raise Mismatch("record length differs from its pin")
+    data = text.encode("utf-8")
+    if hashlib.sha256(data).hexdigest() != EXPECTED_SHA256:
+        raise Mismatch("record digest differs from its pin")
+    return data
 
 
-def output_directory() -> Path:
-    """Use the scorer's directory when named, else the cwd."""
-    named = os.environ.get(OUTPUT_VARIABLE, "").strip()
+def destination() -> Path:
+    named = os.environ.get(ENV_NAME, "").strip()
     return Path(named).expanduser() if named else Path.cwd()
 
 
-def emit(directory: Path, payload: bytes) -> Path:
-    """Create entry.txt inside directory, replacing a stale file.
+def place(folder: Path, data: bytes) -> Path:
+    """Write entry.txt into folder without touching its mode.
 
-    The directory may belong to the scorer, so it is created only
-    when missing and its permissions are never touched. The new
-    file's mode is set on a best-effort basis.
+    The folder may belong to the scorer: create it only when
+    absent, never alter its permissions, and set the new
+    file's mode best-effort through the open descriptor.
     """
-    directory.mkdir(parents=True, exist_ok=True)
-    if not directory.is_dir():
-        raise RecordMismatch(f"not a directory: {directory}")
-    target = directory / OUTPUT_FILENAME
+    folder.mkdir(parents=True, exist_ok=True)
+    if not folder.is_dir():
+        raise Mismatch("output path is not a directory")
+    target = folder / ENTRY_NAME
     if target.is_dir() and not target.is_symlink():
-        raise RecordMismatch(f"a directory blocks {target}")
+        raise Mismatch("a directory blocks entry.txt")
     target.unlink(missing_ok=True)
-    descriptor = os.open(
-        target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, FILE_MODE
+    handle = os.open(
+        target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, READABLE_MODE
     )
     try:
         try:
-            os.fchmod(descriptor, FILE_MODE)
+            os.fchmod(handle, READABLE_MODE)
         except OSError:
             pass
-        remaining = memoryview(payload)
-        while remaining:
-            written = os.write(descriptor, remaining)
-            if written <= 0:
-                raise RecordMismatch("short write to entry.txt")
-            remaining = remaining[written:]
-        os.fsync(descriptor)
+        view = memoryview(data)
+        while view:
+            sent = os.write(handle, view)
+            if sent <= 0:
+                raise Mismatch("short write to entry.txt")
+            view = view[sent:]
+        os.fsync(handle)
     finally:
-        os.close(descriptor)
+        os.close(handle)
     return target
 
 
 def main() -> int:
-    payload = assemble()
-    target = emit(output_directory(), payload)
-    if target.read_bytes() != payload:
-        raise RecordMismatch("entry.txt differs after writing")
-    print(f"wrote {target} ({len(payload.decode('utf-8'))} chars)")
+    data = build_payload()
+    written = place(destination(), data)
+    if written.read_bytes() != data:
+        raise Mismatch("entry.txt changed after writing")
+    print(f"wrote {written} ({len(data.decode('utf-8'))} chars)")
     return 0
 
 
