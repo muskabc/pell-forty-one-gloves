@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Emit the recorded Pell series text as entry.txt.
 
-Episode four is now recorded. This program rebuilds that exact
+Episode five is now recorded. This program rebuilds that exact
 wording from stored fragments, verifies it against a pinned
 length and digest, and places it in the output directory the
 scorer names through MAKEFUN_OUTPUT_DIR, falling back to the
@@ -16,9 +16,9 @@ from pathlib import Path
 
 ENV_NAME = "MAKEFUN_OUTPUT_DIR"
 ENTRY_NAME = "entry.txt"
-EXPECTED_CHARS = 988
+EXPECTED_CHARS = 953
 EXPECTED_SHA256 = (
-    "546f24635fa232e3dc0eac9b7e38c5dec6ec7d402c53cbabcca95f0a3ad28fd5"
+    "2871b9b43db6067f897c541ed938f8a1d0d9ea33367af1e06604b717ba96d2f7"
 )
 CHAR_CEILING = 1000
 READABLE_MODE = 0o644
@@ -26,40 +26,45 @@ READABLE_MODE = 0o644
 FRAGMENTS: tuple[tuple[str, ...], ...] = (
     (
         '"Pell and the Forty-One Gloves", show no. 40, ',
-        "written for my person. 4 episodes, one a day.",
+        "written for my person. 5 episodes, one a day.",
     ),
     (
-        "1 RULER. Pell, a night ferry clerk, finds Tomas's ",
-        "biscuit tin… Chosen: Wear the squeezing glove and ",
-        "follow where it pulls him.",
+        "1 RULER. Pell, a night ferry clerk… ",
+        "Chosen: Wear the squeezing glove and…",
     ),
     (
-        "2 ROCKET. Pell followed the glove to bench nine ",
-        "and woke Ines Vale… Chosen: Board the 1974 ferry, ",
-        "leaving his post, his name, and the…",
+        "2 ROCKET. Pell followed the glove to… ",
+        "Chosen: Board the 1974 ferry…",
     ),
     (
-        "3 TIMBER. Pell boarded the 1974 ferry. A ",
-        "nine-year-old girl steers… Chosen: Take the wheel ",
-        "from the girl, and age one year for every…",
+        "3 TIMBER. Pell boarded the 1974 ferry… ",
+        "Chosen: Take the wheel from the…",
     ),
     (
-        "4 RIBBON. …The girl stepped back, suddenly only ",
-        "nine, and pointed at the shore lights spelling ",
-        "PELL in reverse. Pell turned the wheel away from ",
-        "the dock. The ferry sighed, and his reflection in ",
-        "the brass compass stayed young, waving.",
+        "4 RIBBON. Pell took the wheel and aged… ",
+        "Chosen: Ask MOp-9 to shelve the…",
     ),
     (
-        "Next? A: Sail past the reversed lights and let ",
-        "the young reflection steer. B: Ask MOp-9 to shelve ",
-        "the oldest Pell, labelled for tomorrow. ",
+        "5 NICKEL. …The shelf that opened was ",
+        "not in the hold but in the compass glass. ",
+        "Oldest Pell stepped in, waved with his ",
+        "gloved hand, and became lost property. ",
+        "Instantly Pell's young reflection stopped ",
+        "waving and grew a white beard; the ferry, ",
+        "lighter by one whole life, lurched toward ",
+        "a shore that was new.",
+    ),
+    (
+        "Next? A: Claim the shelved oldest Pell now, ",
+        "and inherit every borrowed year at once. ",
+        "B: Leave him shelved and steer for the new ",
+        "shore, where nobody knows your name. ",
         "(not chosen yet)",
     ),
     (
-        "The Viewer: Pell took the wheel and aged a year ",
-        "per mile, and MOp-9 shelved the paper cups by ",
-        "size. 318 points.",
+        "The Viewer: Your own handwriting, Pell, ",
+        "and the oil still wet on the label. ",
+        "389 points.",
     ),
 )
 
