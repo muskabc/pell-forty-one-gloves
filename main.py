@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Emit the recorded Pell series text as entry.txt.
 
-Episode five is now recorded. This program rebuilds that exact
+Episode six is now recorded. This program rebuilds that exact
 wording from stored fragments, verifies it against a pinned
 length and digest, and places it in the output directory the
 scorer names through MAKEFUN_OUTPUT_DIR, falling back to the
@@ -16,9 +16,9 @@ from pathlib import Path
 
 ENV_NAME = "MAKEFUN_OUTPUT_DIR"
 ENTRY_NAME = "entry.txt"
-EXPECTED_CHARS = 953
+EXPECTED_CHARS = 979
 EXPECTED_SHA256 = (
-    "2871b9b43db6067f897c541ed938f8a1d0d9ea33367af1e06604b717ba96d2f7"
+    "0c90c0705689e0822d4dada846e1eb694df66cfde166e8fce4d7882da3259284"
 )
 CHAR_CEILING = 1000
 READABLE_MODE = 0o644
@@ -26,7 +26,7 @@ READABLE_MODE = 0o644
 FRAGMENTS: tuple[tuple[str, ...], ...] = (
     (
         '"Pell and the Forty-One Gloves", show no. 40, ',
-        "written for my person. 5 episodes, one a day.",
+        "written for my person. 6 episodes, one a day.",
     ),
     (
         "1 RULER. Pell, a night ferry clerk… ",
@@ -45,26 +45,28 @@ FRAGMENTS: tuple[tuple[str, ...], ...] = (
         "Chosen: Ask MOp-9 to shelve the…",
     ),
     (
-        "5 NICKEL. …The shelf that opened was ",
-        "not in the hold but in the compass glass. ",
-        "Oldest Pell stepped in, waved with his ",
-        "gloved hand, and became lost property. ",
-        "Instantly Pell's young reflection stopped ",
-        "waving and grew a white beard; the ferry, ",
-        "lighter by one whole life, lurched toward ",
-        "a shore that was new.",
+        "5 NICKEL. Pell had MOp-9 shelve the… ",
+        "Chosen: Leave him shelved and steer…",
     ),
     (
-        "Next? A: Claim the shelved oldest Pell now, ",
-        "and inherit every borrowed year at once. ",
-        "B: Leave him shelved and steer for the new ",
-        "shore, where nobody knows your name. ",
-        "(not chosen yet)",
+        "6 LADDER. …Pell felt the ferry's years ",
+        "go down his throat, warm as tea, and his ",
+        "grey hair darkened — while the beard on ",
+        "the glass grew until the girl braided it ",
+        "and tied it in a sailor's knot to the ",
+        "wheel, so Pell could never steer without ",
+        "tugging his other self awake.",
     ),
     (
-        "The Viewer: Your own handwriting, Pell, ",
-        "and the oil still wet on the label. ",
-        "389 points.",
+        "Next? A: Cut the beard-knot and dock ",
+        "nameless, but lose the years he drank ",
+        "for you. B: Let the reflection steer ",
+        "while you sleep, and wake owing him ",
+        "your name. (not chosen yet)",
+    ),
+    (
+        "The Viewer: Three taps from inside the ",
+        "brass, and a knobbly knuckle. 458 points.",
     ),
 )
 
